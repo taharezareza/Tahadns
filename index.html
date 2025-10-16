@@ -1,0 +1,597 @@
+<!doctype html>
+<html lang="fa">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>ReZa DNS Panel</title>
+<style>
+  :root{
+    --bg1: #6b46ff; /* purple */
+    --bg2: #63e8ff; /* light blue */
+    --card: rgba(255,255,255,0.06);
+    --glass: rgba(255,255,255,0.06);
+    --accent: rgba(255,255,255,0.12);
+    --text: #eaf2ff;
+    --muted: #c7d8ee;
+    --success: #4ade80;
+  }
+
+  /* Reset-ish */
+  *{box-sizing:border-box;font-family: "Inter", "Vazirmatn", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial; margin:0;padding:0}
+  html,body{height:100% background:#0a0b10}
+  body{
+    min-height:100vh;
+    background: linear-gradient(140deg,var(--bg1), var(--bg2));
+    color:var(--text);
+    -webkit-font-smoothing:antialiased;
+    -moz-osx-font-smoothing:grayscale;
+    padding:28px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+  }
+
+  /* Container */
+  .panel {
+    width:100%;
+    max-width:950px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.02));
+    border-radius:14px;
+    box-shadow: 0 10px 30px rgba(11,12,20,0.45);
+    padding:20px;
+    backdrop-filter: blur(8px) saturate(120%);
+    border:1px solid rgba(255,255,255,0.06);
+    display:grid;
+    grid-template-columns: 1fr 420px;
+    gap:18px;
+  }
+
+  /* Responsive */
+  @media (max-width:900px){
+    .panel{grid-template-columns:1fr; padding:16px}
+    .right {order:2}
+    .left {order:1}
+  }
+
+  /* Header */
+  .header{
+    grid-column: 1 / -1;
+    display:flex;
+    align-items:center;
+    gap:12px;
+    margin-bottom:6px;
+  }
+  .logo {
+    width:56px;height:56px;border-radius:10px;
+    background: linear-gradient(135deg, rgba(255,255,255,0.12), rgba(255,255,255,0.03));
+    display:flex;align-items:center;justify-content:center;
+    font-weight:700;font-size:18px;color:var(--text);
+    border:1px solid rgba(255,255,255,0.06);
+    box-shadow: 0 6px 18px rgba(11,12,20,0.35);
+  }
+  .title {
+    display:flex;flex-direction:column;
+  }
+  .title h1{font-size:18px;letter-spacing:0.2px;margin-bottom:4px}
+  .title p{font-size:13px;color:var(--muted)}
+
+  /* Left (form) */
+  .card{
+    background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    border-radius:12px;padding:16px;border:1px solid rgba(255,255,255,0.04);
+  }
+  .left .card{min-height:360px}
+
+  .field{
+    display:flex;flex-direction:column;margin-bottom:12px;
+  }
+  label{font-size:13px;color:var(--muted);margin-bottom:6px}
+  select,input[type=number], .radio-row{
+    background: linear-gradient(180deg, rgba(10,12,20,0.12), rgba(255,255,255,0.01));
+    padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,0.04);
+    color:var(--text);font-size:14px;outline:none;
+    transition:transform .12s ease, box-shadow .12s ease;
+  }
+  select:focus, input:focus {box-shadow:0 6px 18px rgba(0,0,0,0.35); transform: translateY(-2px)}
+
+  .row{display:flex;gap:10px}
+  .row .field{flex:1}
+
+  /* radio / chips */
+  .options {display:flex;gap:8px;flex-wrap:wrap}
+  .chip{
+    padding:8px 12px;border-radius:999px;border:1px solid rgba(255,255,255,0.04);
+    background:transparent;cursor:pointer;font-weight:600;font-size:13px;color:var(--text);
+    transition:all .12s ease;
+  }
+  .chip.active{
+    background: linear-gradient(90deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02));
+    box-shadow: inset 0 -2px 0 rgba(0,0,0,0.14);
+    transform: translateY(-2px);
+  }
+
+  /* Right (preview & actions) */
+  .right { display:flex; flex-direction:column; gap:12px }
+  .preview {
+    padding:14px;border-radius:12px;background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01));
+    border:1px solid rgba(255,255,255,0.04);
+    min-height:200px; display:flex;flex-direction:column;gap:8px;
+  }
+  .preview .label{font-size:12px;color:var(--muted)}
+  .preview .value{font-family: "Courier New", monospace; font-size:16px;color:var(--text);background:rgba(0,0,0,0.12);padding:8px;border-radius:8px}
+
+  .dns-box{
+    display:flex;align-items:center;gap:8px;justify-content:space-between;
+    background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,0.04)
+  }
+
+  .btn {
+    display:inline-flex;align-items:center;gap:8px;padding:10px 14px;border-radius:10px;border:none;cursor:pointer;
+    background: linear-gradient(90deg, rgba(255,255,255,0.08), rgba(255,255,255,0.02));
+    color:var(--text);font-weight:700; font-size:14px;
+  }
+  .btn-primary{
+    background: linear-gradient(90deg, #8b5cf6, #06b6d4);
+    color:#06202a; box-shadow: 0 8px 24px rgba(11,12,20,0.28);
+  }
+  .btn-ghost{background:transparent;border:1px solid rgba(255,255,255,0.04)}
+
+  .small{font-size:13px;padding:8px 10px;border-radius:8px}
+  .muted{color:var(--muted);font-size:13px}
+
+  /* footer note */
+  .note{font-size:12px;color:var(--muted);margin-top:8px}
+
+  /* tiny helpers */
+  .flex-between{display:flex;justify-content:space-between;align-items:center}
+  .tag{font-size:12px;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.03)}
+  .success{color:var(--success);font-weight:700}
+</style>
+</head>
+<body>
+  <main class="panel" dir="rtl" lang="fa">
+    <header class="header">
+      <div class="logo">RZ</div>
+      <div class="title">
+        <h1>ReZa DNS Panel</h1>
+        <p>تولید DNS مخصوص گیمینگ — ریسپانسیو و مدرن</p>
+      </div>
+      <div style="margin-left:auto;display:flex;gap:8px;align-items:center">
+        <div class="tag">نسخه: 1.0</div>
+      </div>
+    </header>
+
+    <!-- LEFT: Form -->
+    <section class="left card">
+      <form id="dnsForm" autocomplete="off">
+        <div class="row">
+          <div class="field">
+            <label for="country">انتخاب کشور</label>
+            <select id="country" required>
+              <option value="ایران">ایران</option>
+              <option value="عراق">عراق</option>
+              <option value="ترکیه">ترکیه</option>
+              <option value="فرانسه">فرانسه</option>
+              <option value="هلند">هلند</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="sim">نوع سیمکارت</label>
+            <select id="sim" required>
+              <option value="ایرانسل">ایرانسل</option>
+              <option value="همراه اول">همراه اول</option>
+              <option value="رایتل">رایتل</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="field">
+            <label for="days">مدت زمان DNS (روز)</label>
+            <input id="days" type="number" min="1" value="30" required />
+          </div>
+
+          <div class="field">
+            <label for="size">حجم مصرفی DNS (گیگ)</label>
+            <input id="size" type="number" min="1" value="10" required />
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="field">
+            <label>نوع DNS</label>
+            <div class="options" id="typeOptions">
+              <button type="button" class="chip active" data-value="VIP">VIP</button>
+              <button type="button" class="chip" data-value="گلد">گلد</button>
+              <button type="button" class="chip" data-value="معمولی">معمولی</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="codes">تعداد کد</label>
+            <input id="codes" type="number" min="1" value="10" required />
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="field">
+            <label>نسل DNS</label>
+            <div class="options" id="genOptions">
+              <button type="button" class="chip active" data-value="IPv4">نسل چهار (IPv4)</button>
+              <button type="button" class="chip" data-value="IPv6">نسل شش (IPv6)</button>
+            </div>
+          </div>
+
+          <div class="field" style="align-self:flex-end">
+            <button id="generateBtn" class="btn btn-primary" type="button">تولید DNS</button>
+          </div>
+        </div>
+
+        <div style="margin-top:6px">
+          <label class="muted">گزینه‌ها</label>
+          <div style="display:flex;gap:10px;margin-top:8px;flex-wrap:wrap">
+            <div class="small btn-ghost" id="usePreferredBtn" style="cursor:pointer">استفاده از DNS‌های پیشنهادی</div>
+            <div class="small" style="background:transparent;border:1px dashed rgba(255,255,255,0.04);padding:8px;border-radius:8px;color:var(--muted)">
+              پیشنهادی: 216.214.81.104 — 10.202.10.10 — 2001:470:1:20f::1 — 2001:470:1:20f::6
+            </div>
+          </div>
+          <p class="note">نکته: اگر «استفاده از DNS‌های پیشنهادی» فعال باشد، تولید هر از چند بار یکی از DNSهای دلخواه شما را بازمی‌گرداند.</p>
+        </div>
+      </form>
+    </section>
+
+    <!-- RIGHT: Preview / Output -->
+    <aside class="right">
+      <div class="preview card">
+        <div class="flex-between">
+          <div>
+            <div class="label">نتایج انتخاب‌ها</div>
+            <div class="muted" style="margin-top:6px" id="selectionsSummary">هنوز تولیدی انجام نشده است.</div>
+          </div>
+          <div class="tag">خلاصه</div>
+        </div>
+
+        <div style="margin-top:6px">
+          <div class="label">DNS تولیدشده</div>
+          <div class="dns-box" id="dnsBox">
+            <div style="flex:1">
+              <div class="value" id="generatedDNS">—</div>
+              <div class="muted" style="margin-top:6px;font-size:12px" id="dnsTypeInfo">—</div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px;margin-left:10px">
+              <button class="btn small" id="copyBtn" title="کپی" style="min-width:100px">کپی DNS</button>
+              <button class="btn small btn-ghost" id="regenBtn" title="تولید مجدد" style="min-width:100px">تولید مجدد</button>
+            </div>
+          </div>
+        </div>
+
+        <div style="margin-top:auto">
+          <div class="label">لیست DNS تولیدشده (تاریخچه)</div>
+          <div id="history" style="margin-top:8px;display:flex;flex-direction:column;gap:8px;max-height:150px;overflow:auto;padding-right:6px"></div>
+        </div>
+      </div>
+
+      <div class="card" style="padding:12px;display:flex;flex-direction:column;gap:8px">
+        <div class="flex-between">
+          <div>
+            <div class="label">خلاصه سریع</div>
+            <div class="muted" id="quickInfo">آمادهٔ تولید</div>
+          </div>
+          <div style="display:flex;gap:8px">
+            <div class="tag">رندوم با قاعده</div>
+            <div class="tag">بدون بک‌اند</div>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:8px;margin-top:6px">
+          <button class="btn" id="exportBtn">صادرات JSON</button>
+          <button class="btn btn-ghost" id="clearHistory">پاک کردن تاریخچه</button>
+        </div>
+
+        <div class="note">نسخهٔ این پنل کلاینتی است و همهٔ عملیات روی مرورگر انجام می‌شود. برای هرگونه توسعهٔ بیشتر می‌توان خروجی را به سرور ارسال کرد.</div>
+      </div>
+    </aside>
+  </main>
+
+<script>
+/*
+  ReZa DNS Panel - pure JS
+  - تولید بر اساس انتخاب کاربر
+  - IPv4 -> با پیشوند 45.
+  - IPv6 -> با پیشوند 2a00:
+  - شامل DNS پیشنهادی که کاربر خواسته بود تا گهگاه بازگردانده شود
+*/
+
+/* --- تنظیمات اولیه --- */
+const form = document.getElementById('dnsForm');
+const countryEl = document.getElementById('country');
+const simEl = document.getElementById('sim');
+const daysEl = document.getElementById('days');
+const sizeEl = document.getElementById('size');
+const codesEl = document.getElementById('codes');
+
+const typeOptions = document.getElementById('typeOptions');
+const genOptions = document.getElementById('genOptions');
+
+const generateBtn = document.getElementById('generateBtn');
+const regenBtn = document.getElementById('regenBtn');
+const copyBtn = document.getElementById('copyBtn');
+const usePreferredBtn = document.getElementById('usePreferredBtn');
+
+const generatedDNSEl = document.getElementById('generatedDNS');
+const dnsTypeInfo = document.getElementById('dnsTypeInfo');
+const historyEl = document.getElementById('history');
+const selectionsSummary = document.getElementById('selectionsSummary');
+const quickInfo = document.getElementById('quickInfo');
+const exportBtn = document.getElementById('exportBtn');
+const clearHistoryBtn = document.getElementById('clearHistory');
+
+let selectedType = 'VIP';
+let selectedGen = 'IPv4';
+let usePreferred = false;
+
+/* DNS پیشنهادی که کاربر خواسته بود */
+const preferredList = {
+  IPv4: ['216.214.81.104','10.202.10.10'],
+  IPv6: ['2001:470:1:20f::1','2001:470:1:20f::6']
+};
+
+/* helper: انتخاب کردن chip */
+function setupChips(container, callback) {
+  container.querySelectorAll('.chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      container.querySelectorAll('.chip').forEach(c=>c.classList.remove('active'));
+      chip.classList.add('active');
+      callback(chip.dataset.value);
+    });
+  });
+}
+setupChips(typeOptions, v => { selectedType = v; updateQuickInfo(); });
+setupChips(genOptions, v => { selectedGen = v; updateQuickInfo(); });
+
+usePreferredBtn.addEventListener('click', () => {
+  usePreferred = !usePreferred;
+  usePreferredBtn.style.background = usePreferred ? 'linear-gradient(90deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02))' : 'transparent';
+  usePreferredBtn.textContent = usePreferred ? 'DNS‌های پیشنهادی فعال شدند' : 'استفاده از DNS‌های پیشنهادی';
+});
+
+/* نمایش خلاصه انتخاب‌ها */
+function buildSelectionSummary(dns) {
+  const obj = {
+    کشور: countryEl.value,
+    سیمکارت: simEl.value,
+    'مدت (روز)': daysEl.value,
+    'حجم (گیگ)': sizeEl.value,
+    'نوع DNS': selectedType,
+    'نسل': selectedGen,
+    'تعداد کد': codesEl.value,
+    'DNS تولیدشده': dns
+  };
+  // نمایش زیبا
+  const lines = Object.entries(obj).map(([k,v]) => `<strong>${k}:</strong> ${v}`);
+  selectionsSummary.innerHTML = lines.join(' &nbsp;&middot;&nbsp; ');
+}
+
+/* تولید IPv4 با پیشوند 45. */
+function randomIPv4() {
+  // اگر usePreferred و شانسی داشته باشیم، یکی از پیشنهادی‌ها را برگردان
+  if (usePreferred && Math.random() < 0.4) {
+    // یکی از preferred IPv4 را بازگردان
+    return randomChoice(preferredList.IPv4);
+  }
+  // ساخته شدن IP با پیشوند 45.
+  const octets = [45];
+  for (let i=0;i<3;i++){
+    // محدوده 1-254 برای octet
+    octets.push(randomInt(1,254));
+  }
+  return octets.join('.');
+}
+
+/* تولید IPv6 با پیشوند 2a00: */
+function randomIPv6() {
+  if (usePreferred && Math.random() < 0.4) {
+    return randomChoice(preferredList.IPv6);
+  }
+  // تولید چند بخش hex مانند مثال
+  const parts = ['2a00'];
+  // تولید 3 تا 6 بلاک با هر بلاک 1 تا 4 hex digits
+  for (let i=0;i<7;i++){
+    parts.push( Math.floor(Math.random()*0x10000).toString(16) );
+  }
+  // کوتاه‌سازی: join با :
+  return parts.join(':');
+}
+
+/* تولید DNS بر اساس نسل */
+function generateDns() {
+  let dns = '—';
+  let info = '';
+  if (selectedGen === 'IPv4') {
+    // الزاماً با 45.
+    dns = randomIPv4();
+    info = 'IPv4 (پیشوند 45.)';
+  } else {
+    dns = randomIPv6();
+    info = 'IPv6 (پیشوند 2a00:)';
+  }
+  return { dns, info };
+}
+
+/* روتین‌های کمکی */
+function randomInt(min,max){ return Math.floor(Math.random()*(max-min+1))+min; }
+function randomChoice(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+
+/* تاریخچه */
+const history = [];
+
+/* عمل تولید و نمایش */
+function doGenerate(showInHistory = true) {
+  const { dns, info } = generateDns();
+  generatedDNSEl.textContent = dns;
+  dnsTypeInfo.textContent = info;
+  buildSelectionSummary(dns);
+
+  // بروزرسانی quick summary
+  quickInfo.textContent = `${selectedGen} — ${selectedType} — ${countryEl.value}`;
+
+  if (showInHistory) {
+    const item = { dns, info, country: countryEl.value, sim: simEl.value, date: new Date().toLocaleString('fa-IR') };
+    history.unshift(item);
+    renderHistory();
+  }
+}
+
+/* رندر تاریخچه */
+function renderHistory(){
+  historyEl.innerHTML = '';
+  history.slice(0,25).forEach(h => {
+    const el = document.createElement('div');
+    el.style.display='flex';
+    el.style.justifyContent='space-between';
+    el.style.alignItems='center';
+    el.style.gap='8px';
+    el.style.padding='8px';
+    el.style.borderRadius='8px';
+    el.style.border='1px solid rgba(255,255,255,0.03)';
+    el.innerHTML = `
+      <div style="display:flex;flex-direction:column;gap:4px">
+        <div style="font-family:monospace">${h.dns}</div>
+        <div class="muted" style="font-size:12px">${h.info} — ${h.country} — ${h.sim}</div>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center">
+        <button class="small" data-dns="${h.dns}">کپی</button>
+        <button class="small" data-remove="${h.dns}">حذف</button>
+      </div>
+    `;
+    historyEl.appendChild(el);
+  });
+}
+
+/* کلیک روی دکمه‌های داخل تاریخچه */
+historyEl.addEventListener('click', e => {
+  const btn = e.target.closest('button');
+  if (!btn) return;
+  if (btn.dataset.dns) {
+    const toCopy = btn.dataset.dns;
+    copyToClipboard(toCopy);
+    flashMessage(`کپی شد: ${toCopy}`);
+  } else if (btn.dataset.remove) {
+    const dnsToRemove = btn.dataset.remove;
+    // حذف اولین مورد مطابق
+    const idx = history.findIndex(h => h.dns === dnsToRemove);
+    if (idx !== -1) {
+      history.splice(idx,1);
+      renderHistory();
+    }
+  }
+});
+
+/* کپی */
+function copyToClipboard(text) {
+  // از navigator.clipboard استفاده می‌کنیم اگر موجود باشد
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(()=> {
+      // success
+    }).catch(()=> {
+      // fallback
+      fallbackCopy(text);
+    });
+  } else {
+    fallbackCopy(text);
+  }
+}
+function fallbackCopy(text){
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand('copy'); } catch(e){}
+  ta.remove();
+}
+
+/* پیام کوتاه روی رابط (تاکید بصری) */
+function flashMessage(msg) {
+  const el = document.createElement('div');
+  el.textContent = msg;
+  el.style.position='fixed';
+  el.style.left='50%';
+  el.style.transform='translateX(-50%)';
+  el.style.bottom='28px';
+  el.style.background='linear-gradient(90deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02))';
+  el.style.padding='10px 14px';
+  el.style.borderRadius='10px';
+  el.style.border='1px solid rgba(255,255,255,0.06)';
+  el.style.zIndex=9999;
+  document.body.appendChild(el);
+  setTimeout(()=> el.style.opacity='0', 1600);
+  setTimeout(()=> el.remove(), 2200);
+}
+
+/* رویدادها */
+generateBtn.addEventListener('click', () => {
+  doGenerate(true);
+});
+
+regenBtn.addEventListener('click', () => {
+  doGenerate(true);
+});
+
+copyBtn.addEventListener('click', () => {
+  const text = generatedDNSEl.textContent;
+  if (!text || text === '—') {
+    flashMessage('DNS برای کپی موجود نیست');
+    return;
+  }
+  copyToClipboard(text);
+  flashMessage('DNS کپی شد');
+});
+
+exportBtn.addEventListener('click', () => {
+  if (history.length === 0) {
+    flashMessage('تاریخی برای صادرات وجود ندارد');
+    return;
+  }
+  const payload = {
+    generatedAt: new Date().toISOString(),
+    selections: {
+      country: countryEl.value,
+      sim: simEl.value,
+      days: daysEl.value,
+      size: sizeEl.value,
+      type: selectedType,
+      gen: selectedGen,
+      codes: codesEl.value
+    },
+    history
+  };
+  const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(payload, null, 2));
+  const a = document.createElement('a');
+  a.href = dataStr;
+  a.download = 'reza-dns-history.json';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  flashMessage('فایل JSON ساخته شد و آماده دانلود است');
+});
+
+clearHistoryBtn.addEventListener('click', () => {
+  if (!confirm('آیا می‌خواهید تاریخچه پاک شود؟')) return;
+  history.length = 0;
+  renderHistory();
+  flashMessage('تاریچه پاک شد');
+});
+
+/* مقداردهی اولیه نمایش */
+function updateQuickInfo() {
+  quickInfo.textContent = `${selectedGen} — ${selectedType} — ${countryEl.value}`;
+}
+updateQuickInfo();
+
+/* تولید اولیه برای نمایش */
+doGenerate(false);
+</script>
+</body>
+</html>
